@@ -1,0 +1,61 @@
+:root {
+  color-scheme: dark;
+
+  /* Surfaces — deep forest / pitch-night palette */
+  --bg-0: #050b08;
+  --bg-1: #08110d;
+  --bg-2: #0c1812;
+  --bg-3: #10221a;
+  --surface: #0d1a14;
+  --surface-2: #11241b;
+  --surface-3: #173126;
+  --surface-4: #1d3a2d;
+  --ivory: #f2efe4;
+
+  /* Ink */
+  --ink: #f3f0e5;
+  --ink-2: #d8dccd;
+  --muted: #94a49a;
+  --faint: #65766c;
+
+  /* Lines */
+  --line: rgba(235, 241, 225, 0.09);
+  --line-2: rgba(235, 241, 225, 0.16);
+  --line-3: rgba(235, 241, 225, 0.28);
+
+  /* Accents */
+  --lime: #d2ff5c;
+  --lime-2: #b9ee3d;
+  --lime-soft: rgba(210, 255, 92, 0.12);
+  --lime-ink: #0b1607;
+  --coral: #ff6a48;
+  --coral-soft: rgba(255, 106, 72, 0.12);
+  --gold: #f3c56b;
+  --gold-soft: rgba(243, 197, 107, 0.13);
+  --sky: #82d4ff;
+  --sky-soft: rgba(130, 212, 255, 0.12);
+  --red: #ff5b5b;
+  --red-soft: rgba(255, 91, 91, 0.12);
+  --green: #5fe39a;
+  --green-soft: rgba(95, 227, 154, 0.12);
+  --violet: #b8a7ff;
+
+  /* Typography */
+  --font-display: 'Barlow Condensed', 'Arial Narrow', 'Microsoft YaHei', 'PingFang SC', sans-serif;
+  --font-body: 'Manrope', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', sans-serif;
+  --font-num: 'Barlow Condensed', 'DIN Alternate', 'Arial Narrow', sans-serif;
+
+  /* Shape & depth */
+  --radius-xs: 6px;
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --radius-xl: 28px;
+  --shadow-1: 0 12px 32px rgba(0, 0, 0, 0.28);
+  --shadow-2: 0 28px 80px rgba(0, 0, 0, 0.46);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+
+  --sidebar-w: 232px;
+  --topbar-h: 68px;
+}

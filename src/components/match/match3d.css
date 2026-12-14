@@ -1,0 +1,165 @@
+/* ─────────────────────────────────────────────────────────────────────────────
+   TOUCHLINE — 3D match stage
+   Owned by `three`. Renders full-bleed below the match HUD (z-index 1).
+   The vignette/pseudo overlays are pointer-events:none so the HUD above keeps
+   every click and the free-orbit drag reaches the canvas wherever the HUD
+   layer is transparent.
+   ───────────────────────────────────────────────────────────────────────────── */
+
+.match3d-root {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  background:
+    radial-gradient(120% 90% at 50% 58%, #0c1d17 0%, #06100d 55%, #030807 100%);
+  isolation: isolate;
+  contain: layout paint;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.match3d-canvas-host {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+
+.match3d-root .match3d-canvas,
+.match3d-canvas {
+  position: absolute !important;
+  inset: 0;
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+  outline: none;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Cinematic grade + HUD-safe darkening: top corners and the left rail sit over
+   crowd/roof rather than the ball; the bottom edge falls into soft shadow. */
+.match3d-vignette {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 82% 76% at 53% 59%, rgba(2, 6, 5, 0) 38%, rgba(2, 6, 5, 0.2) 72%, rgba(1, 4, 3, 0.62) 100%),
+    linear-gradient(
+      to bottom,
+      rgba(2, 6, 5, 0.62) 0%,
+      rgba(2, 6, 5, 0.32) 8%,
+      rgba(2, 6, 5, 0.08) 19%,
+      rgba(2, 6, 5, 0) 33%,
+      rgba(2, 6, 5, 0) 72%,
+      rgba(2, 6, 5, 0.22) 90%,
+      rgba(2, 6, 5, 0.46) 100%
+    ),
+    linear-gradient(
+      to right,
+      rgba(2, 6, 5, 0.4) 0%,
+      rgba(2, 6, 5, 0.14) 11%,
+      rgba(2, 6, 5, 0) 26%,
+      rgba(2, 6, 5, 0) 80%,
+      rgba(2, 6, 5, 0.2) 94%,
+      rgba(2, 6, 5, 0.34) 100%
+    );
+}
+
+/* soft warm bloom bleeding down from the far roof lights (pure CSS, cheap) */
+.match3d-root::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 34%;
+  z-index: 2;
+  pointer-events: none;
+  background:
+    radial-gradient(38% 70% at 22% 0%, rgba(255, 232, 196, 0.09), transparent 70%),
+    radial-gradient(34% 64% at 78% 0%, rgba(255, 232, 196, 0.075), transparent 72%);
+  mix-blend-mode: screen;
+  opacity: 0.9;
+}
+
+/* ── WebGL failure fallback ──────────────────────────────────────────────── */
+.match3d-fallback {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background:
+    radial-gradient(70% 60% at 50% 42%, rgba(18, 44, 34, 0.85), rgba(4, 10, 8, 0.96) 72%),
+    repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.018) 0 2px, transparent 2px 14px),
+    #040a08;
+  animation: fade-in 0.35s var(--ease-out) both;
+}
+
+.match3d-fallback__panel {
+  width: min(520px, 92vw);
+  padding: 30px 32px 28px;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--line-2);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.01)),
+    rgba(9, 20, 16, 0.88);
+  box-shadow: var(--shadow-2);
+  backdrop-filter: blur(14px);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.match3d-fallback__title {
+  font-size: clamp(30px, 4vw, 42px);
+  color: var(--ivory);
+  margin-top: 2px;
+}
+
+.match3d-fallback__text {
+  color: var(--ink-2);
+  font-size: 13.5px;
+  line-height: 1.7;
+  max-width: 44ch;
+}
+
+.match3d-fallback__actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 6px;
+}
+
+.match3d-fallback__hint {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.match3d-fallback__detail {
+  margin-top: 4px;
+  padding: 8px 10px;
+  border-radius: var(--radius-xs);
+  background: rgba(0, 0, 0, 0.32);
+  border: 1px solid var(--line);
+  font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+  font-size: 11px;
+  color: var(--faint);
+  overflow-wrap: anywhere;
+}
+
+/* Free-camera affordance (only when the scene is in free mode) */
+.match3d-root[data-camera-mode='free'] .match3d-canvas {
+  cursor: grab;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .match3d-root::after {
+    opacity: 0.6;
+  }
+}

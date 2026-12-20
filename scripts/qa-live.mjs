@@ -270,6 +270,47 @@ try {
   const hudText0 = (await page.locator('.mhud').innerText()).replace(/\s+/g, ' ');
   h.check('Live: HUD shows both clubs, round, LIVE state, commentary + stats cards', hudText0.includes('上海远洋') && hudText0.includes('南京金陵') && hudText0.includes('第 1 轮') && (await page.locator('.mstats .srow').count()) === 6 && (await page.locator('.mfeed').innerText()).length > 30, `statsRows=${await page.locator('.mstats .srow').count()} feedChars=${(await page.locator('.mfeed').innerText()).length}`);
 
+  // ═══════════════════════════ 1× IS TRUE REAL TIME ═══════════════════════════
+  // Measure the engine's published match clock (data-match-time, updated by the
+  // ~12 Hz HUD) against wall time. One match second must take one real second.
+  let rateInfo = null;
+  for (let attempt = 0; attempt < 3 && !rateInfo; attempt++) {
+    const sample = await page.evaluate(
+      () =>
+        new Promise((resolve) => {
+          const el = document.querySelector('.match');
+          const read = () => Number(el?.getAttribute('data-match-time') ?? 'NaN');
+          const points = [];
+          const start = performance.now();
+          let sawBlock = false;
+          const iv = setInterval(() => {
+            if (document.querySelector('.goal-ov, .ht-ov, .full-ov, .pause-ov, .drawer-ov, .stats-ov')) sawBlock = true;
+            points.push([(performance.now() - start) / 1000, read()]);
+          }, 200);
+          setTimeout(() => {
+            clearInterval(iv);
+            points.push([(performance.now() - start) / 1000, read()]);
+            resolve({ points, blocked: sawBlock });
+          }, 3200);
+        }),
+    );
+    if (sample.blocked) {
+      await page.waitForTimeout(800);
+      continue;
+    }
+    const pts = sample.points.filter((p) => Number.isFinite(p[1]));
+    if (pts.length < 5) continue;
+    const first = pts[0];
+    const last = pts[pts.length - 1];
+    const slope = (last[1] - first[1]) / (last[0] - first[0]);
+    rateInfo = { slope: Math.round(slope * 1000) / 1000, from: first[1], to: last[1], wall: Math.round((last[0] - first[0]) * 1000), samples: pts.length };
+  }
+  h.check('Live: 1× advances match time at real time (~1 match-second per real-second)', !!rateInfo && rateInfo.slope > 0.9 && rateInfo.slope < 1.1, JSON.stringify(rateInfo) || 'no clean 1× sample window');
+  const clockSecA = (await scoreHud()).clock;
+  await page.waitForTimeout(1200);
+  const clockSecB = (await scoreHud()).clock;
+  h.check('Live: scoreboard clock ticks in seconds at 1×', clockSecA !== clockSecB && /"\s*$/.test((clockSecB ?? '').replace(/\s+/g, ' ')), `${JSON.stringify(clockSecA)} → ${JSON.stringify(clockSecB)}`);
+
   // ═══════════════════════════ VIEW SWITCHING (at 1×, early) ═══════════════════════════
   let viewsOk = true;
   const viewLog = [];
@@ -354,6 +395,24 @@ try {
   h.check('Live: clock + state frozen while paused', pA.clock === pB.clock && pA.home === pB.home && pA.away === pB.away, `clock ${pA.clock}→${pB.clock}, score ${pA.home}-${pA.away}`);
   const pauseText = (await page.locator('.pause-ov').innerText()).replace(/\s+/g, ' ');
   h.check('Live: pause panel shows 继续比赛 + 战术调整 + 换人调整 + 比赛数据 + speed/view controls', pauseText.includes('继续比赛') && pauseText.includes('战术调整') && pauseText.includes('换人调整') && pauseText.includes('比赛数据') && (await page.locator('.pause__act').count()) === 3, pauseText.slice(0, 90));
+  h.check('Live: pause panel exposes 本场用时 presets + custom field', pauseText.includes('本场用时') && (await page.locator('.pause-ov .dursw__btn').count()) === 4 && (await page.locator('.pause-ov .dursw__input').count()) === 1, `presets=${(await page.locator('.pause-ov .dursw__btn').allInnerTexts()).join(' ')}`);
+  await page.locator('.pause-ov .dursw__btn', { hasText: '30′' }).click();
+  await page.waitForTimeout(150);
+  const dur30 = {
+    dur: (await page.locator('.pause-ov .dursw__btn.is-active').innerText()).trim(),
+    speed: (await page.locator('.pause-ov .speedsw__btn.is-active').innerText()).trim(),
+  };
+  await page.locator('.pause-ov .dursw__input').fill('45');
+  await page.waitForTimeout(150);
+  const dur45 = {
+    dur: (await page.locator('.pause-ov .dursw__btn.is-active').innerText()).trim(),
+    speed: (await page.locator('.pause-ov .speedsw__btn.is-active').innerText()).trim(),
+    input: await page.locator('.pause-ov .dursw__input').inputValue(),
+  };
+  h.check('Live: 本场用时 30′ maps to 3×; custom 45 minutes maps to 2×', dur30.dur === '30′' && dur30.speed === '3×' && dur45.dur === '45′' && dur45.speed === '2×' && dur45.input === '45', `30′→${dur30.speed}; custom45→${dur45.speed} input=${dur45.input}`);
+  await page.locator('.pause-ov .speedsw__btn', { hasText: '4×' }).first().click();
+  await page.waitForTimeout(150);
+  h.check('Live: restoring 4× after duration-picker checks', (await page.locator('.pause-ov .speedsw__btn.is-active').innerText()).trim() === '4×');
 
   // ── live tactics from pause: 心态→强攻, 逼抢→疯抢 ──
   const resumeFromPause = async () => {
@@ -459,16 +518,16 @@ try {
   await page.waitForTimeout(900);
   h.check('Subs: 继续比赛 closes drawer, resumes play, dock badge remains 1/5', (await page.locator('.pause-ov').count()) === 0 && (await page.locator('.drawer-ov').count()) === 0 && (await page.locator('.mdock__badge').innerText()).trim() === '1/5' && (await phaseOf()) === 'first_half', `badge=${(await page.locator('.mdock__badge').innerText()).trim()} phase=${await phaseOf()}`);
 
-  // ═══════════════════════════ 8× → GOAL OVERLAY / HALF-TIME / FULL-TIME ═══════════════════════════
-  await clickSpeed('8×');
+  // ═══════════════════════════ 64× → GOAL OVERLAY / HALF-TIME / FULL-TIME ═══════════════════════════
+  await clickSpeed('64×');
   const speedActive = await page.locator('.mdock .speedsw__btn.is-active').innerText();
-  h.check('Live: speed switches to 8×', speedActive.replace(/\s+/g, '') === '8×', `active=${speedActive.trim()}`);
+  h.check('Live: speed switches to 64×', speedActive.replace(/\s+/g, '') === '64×', `active=${speedActive.trim()}`);
 
   let sawHT = false;
   let sawFT = false;
   const t0 = Date.now();
   let lastPhase = '';
-  while (Date.now() - t0 < 150000) {
+  while (Date.now() - t0 < 240000) {
     // 1) goal overlay (highest priority; can appear at any time)
     if (await page.locator('.goal-ov').count()) {
       if (!goalInfo) {

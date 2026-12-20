@@ -6,6 +6,13 @@
 > Verified on the **frozen** final tree (engine final batch landed 00:26; last app edit 00:37; all final runs after that).
 > Report generated: 2026-12-15 (Asia/Shanghai). Every number below comes from the scripts in `scripts/qa-*.mjs`; raw
 > machine-readable results are in `shots/qa-screens/results-*.json` and `shots/qa-screens/realism-metrics.json`.
+>
+> **2026-12-20 playback-timing revalidation:** `1×` is now real time (was 12×) and the pause panel has a
+> 「本场用时」 selector alongside new fast-forward presets up to `64×`. The updated `qa-live.mjs` passes **58/58**
+> at 1440×900 (146.5 s) and **58/58** at 1280×720 (143.1 s), including a measured 1× rate of 1.000 match-second
+> per real-second, a seconds-ticking scoreboard clock, and target-duration → speed mapping checks. `npm test` passes
+> **39/39 in 6 files** and `npm run build` passes. The 53/53 counts and 8× timing notes in the narrative below
+> describe the original 2026-12-15 snapshot.
 
 ## 1. Verdict
 

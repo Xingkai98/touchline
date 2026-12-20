@@ -155,7 +155,7 @@ await clearGoalOverlay();
 await shot('21-live-2d-follow.png', { wait: 200 });
 await dock.getByRole('button', { name: '2D 全场' }).click({ force: true });
 await page.waitForTimeout(450);
-await page.keyboard.press('4'); // 8×
+await page.keyboard.press('7'); // 64×
 
 let goalShot = false;
 let halfShot = false;
@@ -182,7 +182,7 @@ while (Date.now() - t0 < 190000) {
     }
     await page.getByRole('button', { name: /开始下半场/ }).click({ force: true });
     await page.waitForTimeout(800);
-    await page.keyboard.press('4');
+    await page.keyboard.press('7');
     continue;
   }
 }

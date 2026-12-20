@@ -6,11 +6,18 @@
  *   import { launch, newPage, createHarness, BASE_URL } from './qa-lib.mjs';
  */
 import { chromium } from 'playwright-core';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-export const CHROME = 'C:/Program Files/Google/Chrome/Application/chrome.exe';
+const BROWSER_CANDIDATES = [
+  process.env.CHROME_PATH,
+  'C:/Program Files/Google/Chrome/Application/chrome.exe',
+  'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe',
+  'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
+  'C:/Program Files/Microsoft/Edge/Application/msedge.exe',
+].filter(Boolean);
+export const CHROME = BROWSER_CANDIDATES.find((p) => existsSync(p)) ?? BROWSER_CANDIDATES[0];
 export const BASE_URL = process.env.QA_BASE_URL || 'http://127.0.0.1:5188';
 export const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 export const SHOT_DIR = resolve(REPO_ROOT, 'shots/qa-screens');

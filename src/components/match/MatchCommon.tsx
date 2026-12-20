@@ -1,9 +1,17 @@
 /**
  * Small presentational primitives shared by the match HUD, overlays and drawers.
  */
-import { Fragment, type CSSProperties } from 'react';
+import { Fragment, useEffect, useState, type CSSProperties } from 'react';
 import type { TeamStats } from '../../game/types';
-import { PLAYBACK_SPEEDS, VIEW_OPTIONS, type PlaybackSpeed, type ViewMode } from '../../hooks/useMatchPlayback';
+import {
+  PLAYBACK_SPEEDS,
+  TARGET_DURATION_PRESETS,
+  formatPlaybackSpeed,
+  speedForTargetMinutes,
+  targetMinutesForSpeed,
+  type PlaybackSpeed,
+} from '../../game/playback';
+import { VIEW_OPTIONS, type ViewMode } from '../../hooks/useMatchPlayback';
 import type { KitPalette } from './kit';
 import { possessionSplit, type StatRowDef } from './stats';
 
@@ -139,20 +147,110 @@ export interface SpeedSwitcherProps {
 }
 
 export function SpeedSwitcher({ value, onChange, className }: SpeedSwitcherProps) {
+  const preset = PLAYBACK_SPEEDS as readonly number[];
+  const speeds = preset.includes(value) ? [...preset] : [...preset, value].sort((a, b) => a - b);
   return (
     <div className={`speedsw ${className ?? ''}`.trim()} role="group" aria-label="比赛速度">
-      {PLAYBACK_SPEEDS.map((s, i) => (
-        <button
-          key={s}
-          type="button"
-          className={`speedsw__btn ${value === s ? 'is-active' : ''}`}
-          aria-pressed={value === s}
-          title={`${s}× 速度（快捷键 ${i + 1}）`}
-          onClick={() => onChange(s)}
-        >
-          {s}×
-        </button>
-      ))}
+      {speeds.map((s) => {
+        const shortcut = preset.indexOf(s);
+        const minutes = Math.max(1, Math.round(targetMinutesForSpeed(s)));
+        return (
+          <button
+            key={s}
+            type="button"
+            className={`speedsw__btn ${value === s ? 'is-active' : ''}`}
+            aria-pressed={value === s}
+            title={`${s === 1 ? '真实速度 · ' : ''}${formatPlaybackSpeed(s)} 速度${
+              shortcut >= 0 ? `（快捷键 ${shortcut + 1}）` : ''
+            } · 全场约 ${minutes} 分钟`}
+            onClick={() => onChange(s)}
+          >
+            {formatPlaybackSpeed(s)}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+export interface DurationSwitcherProps {
+  speed: PlaybackSpeed;
+  onChange: (value: PlaybackSpeed) => void;
+  className?: string;
+}
+
+/**
+ * Pick the wall-clock length of a full match. This is only a convenience
+ * mapping to the playback multiplier (90 / target minutes) — it never changes
+ * the engine's 90-minute rules. The custom field accepts 1–90 minutes.
+ */
+export function DurationSwitcher({ speed, onChange, className }: DurationSwitcherProps) {
+  const target = targetMinutesForSpeed(speed);
+  const rounded = Math.round(target * 10) / 10;
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(String(rounded));
+
+  useEffect(() => {
+    if (!editing) setDraft(String(rounded));
+  }, [rounded, editing]);
+
+  const commit = (raw: string): void => {
+    const minutes = Number(raw);
+    if (Number.isFinite(minutes) && minutes >= 1 && minutes <= 90) {
+      onChange(speedForTargetMinutes(minutes));
+    }
+  };
+
+  return (
+    <div
+      className={`dursw ${className ?? ''}`.trim()}
+      role="group"
+      aria-label="本场用时（约，净比赛时间）"
+      title="按 90 分钟比赛折算的净观看时长；不含补时、进球停顿和中场休息"
+    >
+      {TARGET_DURATION_PRESETS.map((minutes) => {
+        const active = Math.abs(target - minutes) < 0.05;
+        return (
+          <button
+            key={minutes}
+            type="button"
+            className={`dursw__btn ${active ? 'is-active' : ''}`}
+            aria-pressed={active}
+            title={`本场约 ${minutes} 分钟（${formatPlaybackSpeed(speedForTargetMinutes(minutes))}${
+              minutes === 90 ? '，真实速度' : ''
+            }）`}
+            onClick={() => onChange(speedForTargetMinutes(minutes))}
+          >
+            {minutes}′
+          </button>
+        );
+      })}
+      <label className="dursw__custom">
+        <span>自定义</span>
+        <input
+          className="dursw__input"
+          type="number"
+          min={1}
+          max={90}
+          step={0.5}
+          inputMode="decimal"
+          aria-label="自定义本场用时（分钟）"
+          value={draft}
+          onFocus={() => setEditing(true)}
+          onChange={(e) => {
+            setDraft(e.target.value);
+            commit(e.target.value);
+          }}
+          onBlur={() => {
+            setEditing(false);
+            setDraft(String(rounded));
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') e.currentTarget.blur();
+          }}
+        />
+        <span>分钟</span>
+      </label>
     </div>
   );
 }

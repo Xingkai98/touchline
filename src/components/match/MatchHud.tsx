@@ -219,6 +219,7 @@ function Scoreboard({ api }: { api: MatchPlaybackApi }) {
       <div className="scorebar__center">
         <span className="scorebar__clock" aria-live="off">
           {hud.clockLabel}
+          <span className="scorebar__clock-sec">{String(hud.clockSeconds).padStart(2, '0')}&quot;</span>
         </span>
         <span className="scorebar__half">
           {live && active && <i className="scorebar__pulse" aria-hidden="true" />}

@@ -286,7 +286,7 @@
   height: 80px;
   padding: 0 16px;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 46px 82px 46px minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) 46px 96px 46px minmax(0, 1fr);
   align-items: center;
   column-gap: 6px;
   border-radius: 18px;
@@ -469,6 +469,10 @@
   border-right: 1px solid var(--line);
 }
 .scorebar__clock {
+  display: inline-flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 2px;
   font-family: var(--font-num);
   font-weight: 700;
   font-size: 27px;
@@ -477,6 +481,12 @@
   color: var(--lime);
   font-variant-numeric: tabular-nums;
   text-shadow: 0 0 22px rgba(210, 255, 92, 0.34);
+}
+.scorebar__clock-sec {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0;
+  opacity: 0.58;
 }
 .scorebar:not(.is-live) .scorebar__clock {
   color: var(--ink-2);
@@ -1098,6 +1108,71 @@
   color: var(--lime-ink);
   background: var(--lime);
   box-shadow: 0 4px 12px rgba(210, 255, 92, 0.26);
+}
+
+/* "本场用时" shortcut picker (pause panel) */
+.dursw {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.dursw__btn {
+  height: 30px;
+  min-width: 40px;
+  padding: 0 7px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--muted);
+  font-family: var(--font-num);
+  font-weight: 700;
+  font-size: 12.5px;
+  letter-spacing: 0.01em;
+  transition:
+    color 0.16s var(--ease-out),
+    border-color 0.16s var(--ease-out),
+    background 0.16s var(--ease-out);
+}
+.dursw__btn:hover {
+  color: var(--ink);
+  border-color: var(--line-2);
+  background: rgba(255, 255, 255, 0.06);
+}
+.dursw__btn.is-active {
+  color: var(--lime);
+  border-color: rgba(210, 255, 92, 0.42);
+  background: var(--lime-soft);
+}
+.dursw__custom {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 3px;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.dursw__input {
+  width: 50px;
+  height: 30px;
+  padding: 0 3px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: rgba(0, 0, 0, 0.22);
+  color: var(--ink);
+  font-family: var(--font-num);
+  font-size: 12.5px;
+  font-weight: 700;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.dursw__input:focus {
+  outline: none;
+  border-color: rgba(210, 255, 92, 0.52);
+  box-shadow: 0 0 0 2px rgba(210, 255, 92, 0.1);
 }
 .viewsw__btn {
   height: 30px;

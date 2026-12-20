@@ -41,7 +41,13 @@ export function MatchScreen({ config, homeClub, awayClub, userSide, onComplete }
   const camera2d = api.view === '2d-follow' ? 'follow' : 'full';
 
   return (
-    <div className="match" data-view={api.view} data-phase={api.hud.phase}>
+    <div
+      className="match"
+      data-view={api.view}
+      data-phase={api.hud.phase}
+      data-speed={api.speed}
+      data-match-time={api.hud.time.toFixed(2)}
+    >
       <div className="match__stage">
         {is2d ? (
           <div className="match__board">

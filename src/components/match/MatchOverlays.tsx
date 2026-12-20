@@ -23,6 +23,7 @@ import { MAX_SUBS, POSITION_LABELS } from '../../game/constants';
 import type { TeamSide } from '../../game/types';
 import { Crest } from '../ui/Crest';
 import {
+  DurationSwitcher,
   Kbd,
   PossessionBar,
   SpeedSwitcher,
@@ -379,7 +380,10 @@ export function PauseOverlay({ api }: PauseOverlayProps) {
               </span>
             </div>
             <div className="pause__mini-meta">
-              <span className="pause__mini-clock">{hud.clockLabel}</span>
+              <span className="pause__mini-clock">
+                {hud.clockLabel}
+                {String(hud.clockSeconds).padStart(2, '0')}&quot;
+              </span>
               <span>{halfLabel(hud.half, hud.phase)}</span>
               <span className="pause__mini-dot" />
               <span>调整战术后将即时生效</span>
@@ -440,6 +444,12 @@ export function PauseOverlay({ api }: PauseOverlayProps) {
           </div>
           <div className="pause__row">
             <span className="pause__row-label">
+              本场用时 <i>REAL DURATION</i>
+            </span>
+            <DurationSwitcher speed={api.speed} onChange={api.setSpeed} />
+          </div>
+          <div className="pause__row">
+            <span className="pause__row-label">
               比赛视角 <i>VIEW</i>
             </span>
             <ViewSwitcher value={api.view} onChange={api.setView} />
@@ -454,10 +464,7 @@ export function PauseOverlay({ api }: PauseOverlayProps) {
             <Kbd>Esc</Kbd> 返回比赛
           </span>
           <span>
-            <Kbd>1</Kbd>
-            <Kbd>2</Kbd>
-            <Kbd>3</Kbd>
-            <Kbd>4</Kbd> 切换速度
+            <Kbd>1</Kbd>–<Kbd>7</Kbd> 切换速度
           </span>
         </div>
       </div>

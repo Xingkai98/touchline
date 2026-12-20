@@ -268,11 +268,10 @@ export class CameraRig {
     }
 
     // ── broadcast safety reframe ───────────────────────────────────────────────
-    // The live engine runs at 12× clock speed, so the ball can cross 20–40 m
-    // between frames. Rather than let it leave the frame and pan over empty
-    // grass, cut to the (ball-guarded) desired pose the moment it would cross
-    // the safe area. Normal play stays a smooth pan; fast switches read as a
-    // broadcast cut to the new play.
+    // At fast-forward speeds the ball can cross 20–40 m between frames. Rather
+    // than let it leave the frame and pan over empty grass, cut to the
+    // (ball-guarded) desired pose the moment it would cross the safe area.
+    // Normal play stays a smooth pan; fast switches read as a broadcast cut.
     if (this.mode === 'broadcast' && !jumped) {
       const camX = this.curPos.x;
       const dz = Math.max(1, this.curPos.z - ball.y);

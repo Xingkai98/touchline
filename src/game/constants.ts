@@ -247,7 +247,11 @@ export const SQUAD_MIN = 16;
 export const SQUAD_MAX = 26;
 export const FREE_AGENT_CLUB_ID = 'free';
 
-/** Base match seconds simulated per real second at 1× speed. */
-export const MATCH_CLOCK_SCALE = 12;
+/**
+ * Match seconds simulated per real second at 1× speed. Must stay 1: the
+ * engine's units are real seconds (m/s movement, 1/90 s physics ticks), so
+ * "1×" is real time. Faster playback lives in the speed multiplier only.
+ */
+export const MATCH_CLOCK_SCALE = 1;
 /** Fixed simulation tick (match seconds). */
 export const MATCH_TICK = 1 / 90;

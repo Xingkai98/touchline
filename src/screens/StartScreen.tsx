@@ -387,7 +387,7 @@ export function StartScreen() {
           </div>
           <div className="start__guide-keys">
             <span><kbd>Space</kbd> 暂停 / 继续</span>
-            <span><kbd>1</kbd>–<kbd>4</kbd> 切换比赛速度</span>
+            <span><kbd>1</kbd>–<kbd>7</kbd> 切换比赛速度</span>
             <span><kbd>Esc</kbd> 关闭面板</span>
             <span>建议全屏 · 1440×900 以上体验最佳</span>
           </div>

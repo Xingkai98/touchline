@@ -243,10 +243,14 @@ drives it with a `requestAnimationFrame` loop (see playback rules below), render
 `Match3D` (from `three`), `Match2D`, and HUD overlays.
 
 **Playback**
-- Base clock: `MATCH_CLOCK_SCALE` (12) match seconds per real second at 1×. Speeds: 1×, 2×,
-  4×, 8×. Pause/resume. Step engine in fixed `MATCH_TICK` increments using an accumulator;
-  cap catch-up per frame (e.g. 220 ticks) to avoid spiral. Do not step while a goal
-  presentation, pause, halftime or fulltime overlay owns the screen (unless auto-resume).
+- Base clock: `MATCH_CLOCK_SCALE` (1) match second per real second at 1× — real time.
+  Fast-forward presets: 1×, 2×, 4×, 8×, 16×, 32×, 64×. Pause/resume. Step engine in fixed
+  `MATCH_TICK` increments using an accumulator; cap catch-up per frame (`MAX_TICKS_PER_FRAME`
+  1080, enough for 90× at the 0.12 s frame-dt clamp) to avoid spiral. Do not step while a
+  goal presentation, pause, halftime or fulltime overlay owns the screen (unless auto-resume).
+- The pause panel's 「本场用时」 picker is a convenience mapping from a target wall-clock
+  minute count to playback multiplier (`90 / minutes`: 45 min → 2×, 30 min → 3×, 15 min → 6×;
+  custom 1–90 min). It changes viewing pace only — never match length, rules or results.
 - Detect new events by event count/id each frame. Update HUD React state at ~10–15 Hz for
   clock/score/stats; pass a stable `getSnapshot` ref to 3D/2D so they render at 60fps
   without re-rendering React each frame.
@@ -258,7 +262,7 @@ drives it with a `requestAnimationFrame` loop (see playback rules below), render
 - At `phase === 'fulltime'`: show a brief “全场结束” beat (~1.2s) then call
   `onComplete(engine.getResult())` exactly once. Parent handles routing to post-match.
 - Pause button opens a pause panel: 继续比赛, 战术调整 (mentality/pressing/tempo quick
-  controls via `updateTactics`), 换人, 速度, 视角. No need to support quitting mid-match.
+  controls via `updateTactics`), 换人, 速度, 本场用时, 视角. No need to support quitting mid-match.
 - Substitutions: up to 5; use `snapshot.bench` + `config.players`; only players on pitch can
   be replaced; call `engine.makeSubstitution(team, outId, inId)`; on success update UI and
   emit commentary; handle failure gracefully (toast/inline error). User side only (allow
@@ -281,7 +285,7 @@ drives it with a `requestAnimationFrame` loop (see playback rules below), render
 **HUD (`MatchHud` or inside MatchScreen)**
 - Broadcast scoreboard top-center or top-left: crests, codes/names, big score, clock,
   half indicator, LIVE chip, round label. Elegant glass/dark panels with lime accents.
-- Bottom control dock: pause/play, speed 1×/2×/4×/8×, view switch 3D 转播 / 3D 自由 / 2D
+- Bottom control dock: pause/play, speed 1×–64×, view switch 3D 转播 / 3D 自由 / 2D
   （use sub-controls for 3D 转播/战术/自由 and 2D 全场/跟随), 战术/换人 button, sound toggle
   (optional). Keep it compact, responsive; avoid covering key action.
 - Commentary feed: latest 3–5 lines, Chinese, vivid but not cheesy; timestamps; auto-appear

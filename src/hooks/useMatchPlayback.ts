@@ -2,8 +2,9 @@
  * useMatchPlayback — owns the live match clock and all presentation state.
  *
  * - Drives the engine with a fixed-tick accumulator inside a single rAF loop:
- *   MATCH_CLOCK_SCALE (12) match seconds per real second at 1×; speeds 1×/2×/4×/8×;
- *   fixed MATCH_TICK increments; catch-up capped at MAX_TICKS_PER_FRAME.
+ *   MATCH_CLOCK_SCALE (1) match seconds per real second at 1× (real time);
+ *   faster playback multiplies that rate; fixed MATCH_TICK increments;
+ *   catch-up capped at MAX_TICKS_PER_FRAME.
  * - Publishes a throttled HUD snapshot (~12 Hz) while 2D/3D read the engine's
  *   stable `getSnapshot()` at 60 fps.
  * - Detects new events by id, rebuilds the commentary stream, and owns the
@@ -15,6 +16,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { MATCH_CLOCK_SCALE, MATCH_TICK, MAX_SUBS } from '../game/constants';
+import { MAX_PLAYBACK_SPEED, PLAYBACK_SPEEDS, type PlaybackSpeed } from '../game/playback';
 import {
   buildCommentary,
   buildMatchIntro,
@@ -42,11 +44,8 @@ import type {
 // Public types
 // ─────────────────────────────────────────────────────────────────────────────
 
-export type PlaybackSpeed = 1 | 2 | 4 | 8;
 export type ViewMode = '3d-broadcast' | '3d-tactical' | '3d-free' | '2d-full' | '2d-follow';
 export type DrawerKind = 'tactics' | 'subs';
-
-export const PLAYBACK_SPEEDS: PlaybackSpeed[] = [1, 2, 4, 8];
 
 export const VIEW_OPTIONS: {
   value: ViewMode;
@@ -65,13 +64,19 @@ export const GOAL_HOLD_MS = 2200;
 /**
  * After the GOAL overlay lifts, keep the engine frozen for a short beat so the
  * 3D celebrate/down poses and the camera shake are actually seen before the
- * restart timer (1.65 game-seconds ≈ 0.14 real seconds at 12×) snaps everyone
- * back to the centre spot. Draws the frozen goal snapshot; no catch-up ticks.
+ * restart timer (1.65 match-seconds: 1.65 real seconds at 1×, proportionally
+ * less when fast-forwarded) snaps everyone back to the centre spot. Draws the
+ * frozen goal snapshot; no catch-up ticks.
  */
 export const GOAL_AFTERGLOW_MS = 800;
 export const FULLTIME_BEAT_MS = 1200;
 export const HUD_INTERVAL_MS = 80;
-export const MAX_TICKS_PER_FRAME = 220;
+/**
+ * At 90× with the 0.12 s frame-dt clamp the accumulator can want 972 ticks in
+ * one frame. Keep enough headroom that fast-forward does not silently lose
+ * match time on a dropped frame.
+ */
+export const MAX_TICKS_PER_FRAME = 1080;
 
 export interface ToastMessage {
   id: number;
@@ -103,6 +108,8 @@ export interface GoalPresentation {
 
 export interface MatchHudState {
   clockLabel: string;
+  /** Second-within-minute for the live scoreboard clock (0–59). */
+  clockSeconds: number;
   minute: number;
   time: number;
   half: 1 | 2;
@@ -177,6 +184,7 @@ export interface MatchPlaybackApi {
 function toHud(snap: MatchSnapshot): MatchHudState {
   return {
     clockLabel: snap.clockLabel,
+    clockSeconds: Math.floor(snap.time + 1e-6) % 60,
     minute: snap.minute,
     time: snap.time,
     half: snap.half,
@@ -436,8 +444,10 @@ export function useMatchPlayback(options: UseMatchPlaybackOptions): MatchPlaybac
   }, []);
 
   const setSpeed = useCallback((s: PlaybackSpeed) => {
-    speedRef.current = s;
-    setSpeedState(s);
+    if (!Number.isFinite(s) || s <= 0) return;
+    const clamped = Math.min(MAX_PLAYBACK_SPEED, Math.max(1, s));
+    speedRef.current = clamped;
+    setSpeedState(clamped);
   }, []);
 
   const setView = useCallback((v: ViewMode) => {
@@ -761,7 +771,7 @@ export function useMatchPlayback(options: UseMatchPlaybackOptions): MatchPlaybac
     };
   }, []);
 
-  // ── Keyboard shortcuts: Space pause, Esc close top overlay, 1–4 speed ──────
+  // ── Keyboard shortcuts: Space pause, Esc close top overlay, 1–7 speed ──────
   const actionsRef = useRef({
     togglePause,
     dismissGoal,
@@ -826,18 +836,11 @@ export function useMatchPlayback(options: UseMatchPlaybackOptions): MatchPlaybac
         a.togglePause();
         return;
       }
-      if (e.code === 'Digit1' || e.code === 'Numpad1') {
+      const speedKey = /^(?:Digit|Numpad)([1-7])$/.exec(e.code);
+      if (speedKey) {
         e.preventDefault();
-        a.setSpeed(1);
-      } else if (e.code === 'Digit2' || e.code === 'Numpad2') {
-        e.preventDefault();
-        a.setSpeed(2);
-      } else if (e.code === 'Digit3' || e.code === 'Numpad3') {
-        e.preventDefault();
-        a.setSpeed(4);
-      } else if (e.code === 'Digit4' || e.code === 'Numpad4') {
-        e.preventDefault();
-        a.setSpeed(8);
+        const chosen = PLAYBACK_SPEEDS[Number(speedKey[1]) - 1];
+        if (chosen !== undefined) a.setSpeed(chosen);
       }
     };
     window.addEventListener('keydown', onKeyDown);
